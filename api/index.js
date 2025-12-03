@@ -1,21 +1,49 @@
-require('dotenv').config()
-const app = require('../src/app')
-const mongoose = require('mongoose')
+require('dotenv').config();
+const { URL } = require('url');
+const app = require('../src/app');
+const mongoose = require('mongoose');
 
-//Connect to Cloud DATABASE (MongoDB Database) 
-const DATABASE_URL = process.env.MONGO_URI
+const DATABASE_URL = process.env.MONGO_URI;
+let dbPromise;
 
-// Connect to MongoDB
-if (DATABASE_URL) {
-    mongoose.connect(DATABASE_URL, { useNewUrlParser: true, useUnifiedTopology: true });
-    const db = mongoose.connection
-    db.on('error', (err) => console.log(err))
-    db.once('open', () => console.log('connected to database'))
-} else {
-    console.warn('MONGO_URI not set, database connection skipped')
+function normalizePath(pathname = '') {
+    const trimmed = pathname.replace(/^\/+/, '');
+    return trimmed ? `/${trimmed}` : '/';
 }
 
-// Export app for Vercel serverless functions
-// This file in the api directory will be automatically used by Vercel
-module.exports = app
+function restoreOriginalPath(req) {
+    if (!req.url.includes('?')) return;
+
+    const parsed = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const originalPath = parsed.searchParams.get('path');
+
+    if (originalPath === null) return;
+
+    parsed.searchParams.delete('path');
+    const queryString = parsed.searchParams.toString();
+    const nextPath = normalizePath(originalPath);
+    req.url = queryString ? `${nextPath}?${queryString}` : nextPath;
+}
+
+async function connectToDatabase() {
+    if (!DATABASE_URL) {
+        console.warn('MONGO_URI not set, database connection skipped');
+        return;
+    }
+
+    if (!dbPromise) {
+        dbPromise = mongoose.connect(DATABASE_URL, { useNewUrlParser: true, useUnifiedTopology: true });
+        const db = mongoose.connection;
+        db.on('error', (err) => console.error(err));
+        db.once('open', () => console.log('connected to database'));
+    }
+
+    return dbPromise;
+}
+
+module.exports = async (req, res) => {
+    restoreOriginalPath(req);
+    await connectToDatabase();
+    return app(req, res);
+};
 
