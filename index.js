@@ -1,3 +1,5 @@
+const dbConnect = require('./dbConnect')
+
 require('dotenv').config()
 const app = require('./src/app')
 const mongoose = require('mongoose')
@@ -13,10 +15,10 @@ const DATABASE_URL = process.env.MONGO_URI
 
 // Connect to MongoDB
 if (DATABASE_URL) {
-    mongoose.connect(DATABASE_URL, { useNewUrlParser: true, useUnifiedTopology: true });
-    const db = mongoose.connection
-    db.on('error', (err) => console.log(err))
-    db.once('open', () => console.log('connected to database'))
+   dbConnect(DATABASE_URL).catch((error) => {
+        console.error('Error connecting to database:', error);
+    
+   } );
 } else {
     console.warn('MONGO_URI not set, database connection skipped')
 }
