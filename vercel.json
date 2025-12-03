@@ -1,6 +1,22 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/api/index.js?path=/"
+    },
+    {
+      "source": "/subscribers",
+      "destination": "/api/index.js?path=/subscribers"
+    },
+    {
+      "source": "/subscribers/names",
+      "destination": "/api/index.js?path=/subscribers/names"
+    },
+    {
+      "source": "/subscribers/:id",
+      "destination": "/api/index.js?path=/subscribers/:id"
+    },
+    {
       "source": "/(.*)",
       "destination": "/api/index.js?path=$1"
     }
